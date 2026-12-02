@@ -1,0 +1,939 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Trialwise</title>
+<meta name="description" content="Offline discrete-trial teaching with token boards, mastery rules and exportable data.">
+<meta name="theme-color" content="#2f6f5e">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{
+  --bg:#f6f4ef; --surface:#ffffff; --surface-2:#efece4; --text:#1f2a27; --muted:#5d6966;
+  --line:#dcd7cb; --brand:#2f6f5e; --brand-ink:#ffffff; --brand-soft:#d9ebe4;
+  --good:#2e7d4f; --good-soft:#dcefe2; --warn:#a86512; --warn-soft:#f6e6cf; --bad:#b23b3b; --bad-soft:#f5dcdc;
+  --token:#f2b705; --focus:#1d5fd1; --shadow:0 1px 2px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.06);
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121715; --surface:#1b2220; --surface-2:#232c29; --text:#e8eeeb; --muted:#9fb0ab;
+    --line:#33403c; --brand:#5fb39a; --brand-ink:#0d1412; --brand-soft:#1f3a32;
+    --good:#6cc48f; --good-soft:#1d3527; --warn:#e3a54f; --warn-soft:#3a2c17; --bad:#e57878; --bad-soft:#3d2020;
+    --token:#f5c842; --focus:#7aa7ff; --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 14px rgba(0,0,0,.3);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121715; --surface:#1b2220; --surface-2:#232c29; --text:#e8eeeb; --muted:#9fb0ab;
+  --line:#33403c; --brand:#5fb39a; --brand-ink:#0d1412; --brand-soft:#1f3a32;
+  --good:#6cc48f; --good-soft:#1d3527; --warn:#e3a54f; --warn-soft:#3a2c17; --bad:#e57878; --bad-soft:#3d2020;
+  --token:#f5c842; --focus:#7aa7ff; --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 14px rgba(0,0,0,.3);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.wrap{max-width:960px;margin:0 auto;padding:16px 16px 80px}
+header.top{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header.top h1{font-size:18px;margin:0;flex:1;display:flex;align-items:center;gap:8px;min-width:0}
+header.top h1 span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.logo{width:28px;height:28px;border-radius:8px;background:var(--brand);color:var(--brand-ink);display:grid;place-items:center;font-weight:800;flex:none}
+h2{font-size:20px;margin:24px 0 10px}
+h3{font-size:16px;margin:16px 0 8px}
+p.muted,.muted{color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.spacer{flex:1}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 14px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;gap:6px;justify-content:center;text-decoration:none}
+a.btn{color:inherit}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink);font-weight:600}
+.btn.primary:hover{filter:brightness(1.05)}
+.btn.danger{color:var(--bad)}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.sm{min-height:36px;padding:6px 10px;font-size:14px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--surface-2);color:var(--muted);white-space:nowrap}
+.pill.active{background:var(--warn-soft);color:var(--warn)}
+.pill.mastered{background:var(--good-soft);color:var(--good)}
+.pill.queued{background:var(--surface-2);color:var(--muted)}
+label.f{display:block;margin:10px 0}
+label.f>span{display:block;font-size:14px;color:var(--muted);margin-bottom:4px}
+input[type=text],input[type=number],select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);min-height:44px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+@media (max-width:560px){.two{grid-template-columns:1fr}}
+.list{display:flex;flex-direction:column;gap:8px}
+.item{display:flex;align-items:center;gap:12px;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.item .grow{flex:1;min-width:0}
+.item .title{font-weight:600}
+.thumb{width:44px;height:44px;border-radius:10px;background:var(--surface-2);display:grid;place-items:center;font-size:28px;overflow:hidden;flex:none}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.tgt{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.tgt .fields{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tgt .fields.one{grid-template-columns:1fr}
+.tgt input,.tgt select{min-height:38px;padding:6px 8px}
+.stat{font-size:28px;font-weight:700}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:50;box-shadow:var(--shadow);max-width:90vw}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:40;padding:16px}
+.modal{background:var(--surface);border-radius:16px;padding:20px;max-width:560px;width:100%;max-height:86vh;overflow:auto}
+.picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin-top:10px}
+.picker button{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:6px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--muted)}
+.picker button b{font-size:30px;font-weight:400;line-height:1.2}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.tabs button{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:4px 10px;cursor:pointer;font-size:13px}
+.tabs button.on{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tablewrap{overflow-x:auto}
+.chart{width:100%;height:auto;display:block}
+.chart .axis{stroke:var(--line)}
+.chart text{fill:var(--muted);font-size:11px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+
+/* ---------- session runner ---------- */
+.run{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;z-index:20}
+.run-top{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--surface);border-bottom:1px solid var(--line)}
+.tokens{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;flex:1}
+.tok{width:34px;height:34px;border-radius:50%;border:2px dashed var(--line);display:grid;place-items:center;font-size:20px;transition:transform .25s}
+@media (max-width:560px){.tok{width:26px;height:26px;font-size:15px}.tokens{gap:4px}}
+.tok.on{border:2px solid var(--token);background:color-mix(in srgb,var(--token) 22%,transparent);transform:scale(1.08)}
+.stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:16px;overflow:auto}
+.sample{width:min(36vw,200px);aspect-ratio:1;border-radius:20px;background:var(--surface);border:3px solid var(--line);display:grid;place-items:center;font-size:min(22vw,120px);overflow:hidden}
+.sample img{width:100%;height:100%;object-fit:cover}
+.field{display:flex;flex-wrap:wrap;gap:min(3vw,22px);justify-content:center;max-width:980px}
+.choice{width:var(--cw,180px);aspect-ratio:1;border-radius:22px;background:var(--surface);border:4px solid var(--line);display:grid;place-items:center;font-size:calc(var(--cw,180px)*.62);cursor:pointer;overflow:hidden;padding:0;position:relative;transition:transform .12s,border-color .2s,opacity .2s}
+.choice img{width:100%;height:100%;object-fit:cover}
+.choice:active{transform:scale(.97)}
+.choice.glow{border-color:var(--token);box-shadow:0 0 0 6px color-mix(in srgb,var(--token) 40%,transparent);animation:pulse 1.1s infinite}
+.choice.right{border-color:var(--good);background:var(--good-soft)}
+.choice.dim{opacity:.25}
+.choice .hand{position:absolute;right:6%;bottom:4%;font-size:calc(var(--cw,180px)*.28);animation:nudge .8s infinite alternate}
+@keyframes pulse{50%{box-shadow:0 0 0 14px color-mix(in srgb,var(--token) 15%,transparent)}}
+@keyframes nudge{to{transform:translate(-8px,-8px)}}
+.sd{font-size:22px;font-weight:600;text-align:center}
+.instr{background:var(--surface);border-top:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:10px}
+.instr .sdline{font-size:15px}
+.instr .sdline b{font-size:18px}
+.score{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.score button{min-height:64px;border-radius:14px;border:2px solid var(--line);background:var(--surface);font-weight:700;font-size:16px;cursor:pointer}
+.score .c{border-color:var(--good);color:var(--good)}
+.score .p{border-color:var(--warn);color:var(--warn)}
+.score .i{border-color:var(--bad);color:var(--bad)}
+.score .n{color:var(--muted)}
+.score button.picked{color:var(--brand-ink);background:var(--brand);border-color:var(--brand)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:6px 10px;cursor:pointer;font-size:13px;min-height:34px}
+.chips button.on{background:var(--warn-soft);border-color:var(--warn);color:var(--warn);font-weight:600}
+.big-emoji{font-size:min(30vw,180px);line-height:1}
+.break{display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center}
+.rein{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.rein button{min-width:140px;min-height:120px;border-radius:20px;border:3px solid var(--line);background:var(--surface);font-size:18px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.rein button b{font-size:52px;font-weight:400}
+.ring{width:180px;height:180px}
+.progress{height:6px;background:var(--surface-2);border-radius:99px;overflow:hidden;width:120px}
+.progress div{height:100%;background:var(--brand)}
+.burst{position:fixed;inset:0;pointer-events:none;display:grid;place-items:center;font-size:120px;animation:burst .7s ease-out forwards;z-index:30}
+@keyframes burst{from{opacity:1;transform:scale(.6)}to{opacity:0;transform:scale(1.4)}}
+@media print{
+  header.top,.noprint{display:none!important}
+  body{background:#fff;color:#000}
+  .card{box-shadow:none;border-color:#ccc}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+/* =================================================================
+   Trialwise: offline discrete-trial teaching
+   Data lives only on this device (localStorage). Learners are codes, not names.
+   ================================================================= */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
+const fmtDate = ts => new Date(ts).toLocaleDateString(undefined, {month:'short', day:'numeric'});
+const fmtDateTime = ts => new Date(ts).toLocaleString(undefined, {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'});
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+const STORE_KEY = 'trialwise.v1';
+const SCREEN_PROMPTS = ['Full', 'Highlight', 'Point', 'Independent'];
+const SCREEN_PROMPT_HELP = {
+  Full: 'Only the answer is shown',
+  Highlight: 'Answer glows',
+  Point: 'A hand points to the answer after a pause',
+  Independent: 'No help'
+};
+const SPOKEN_PROMPTS = ['Full physical', 'Partial physical', 'Model', 'Gestural', 'Verbal', 'Independent'];
+const TYPES = {
+  receptive:   {label: 'Receptive ID',    desc: 'Learner touches the picture you name. Scored automatically.', screen: true,  sd: 'Touch {t}'},
+  matching:    {label: 'Matching',        desc: 'Learner touches the picture that matches the one on top. Scored automatically.', screen: true, sd: 'Match {t}'},
+  expressive:  {label: 'Labeling (tact)', desc: 'Learner names the picture. You score each trial.', screen: false, sd: 'What is it?'},
+  intraverbal: {label: 'Intraverbal',     desc: 'Learner answers a question. You score each trial.', screen: false, sd: '{t}'}
+};
+const STRATEGIES = {
+  errorless: {label: 'Errorless (start with full help)', start: 0},
+  mtl: {label: 'Most-to-least (start with highlight)', start: 1},
+  ltm: {label: 'Least-to-most (start independent)', start: 3}
+};
+const levelsFor = p => TYPES[p.type].screen ? SCREEN_PROMPTS : SPOKEN_PROMPTS;
+const indepLevel = p => levelsFor(p).length - 1;
+const startLevel = p => TYPES[p.type].screen ? STRATEGIES[p.strategy].start
+  : (p.strategy === 'ltm' ? SPOKEN_PROMPTS.length - 1 : p.strategy === 'errorless' ? 0 : 2);
+
+/* ---------- picture library (Unicode emoji, free to use) ---------- */
+const LIB_RAW = {
+  Animals: '🐶 dog|🐱 cat|🐮 cow|🐷 pig|🐴 horse|🐑 sheep|🐔 chicken|🦆 duck|🐸 frog|🐟 fish|🐢 turtle|🐰 rabbit|🐭 mouse|🐻 bear|🦁 lion|🐯 tiger|🐘 elephant|🦒 giraffe|🐒 monkey|🐍 snake|🦋 butterfly|🐝 bee|🐞 ladybug|🐧 penguin|🦉 owl|🐬 dolphin|🦈 shark|🐙 octopus|🦀 crab|🐌 snail|🦓 zebra|🐊 crocodile',
+  Food: '🍎 apple|🍌 banana|🍇 grapes|🍓 strawberry|🍊 orange|🍉 watermelon|🍐 pear|🍒 cherries|🍍 pineapple|🥕 carrot|🌽 corn|🥦 broccoli|🍅 tomato|🥔 potato|🍞 bread|🧀 cheese|🥚 egg|🍕 pizza|🍔 hamburger|🌭 hot dog|🍟 fries|🍪 cookie|🍰 cake|🍦 ice cream|🍩 donut|🥛 milk|🧃 juice|🍿 popcorn|🥨 pretzel|🍝 spaghetti|🥞 pancakes|🍗 chicken leg',
+  Vehicles: '🚗 car|🚌 bus|🚚 truck|🚂 train|✈️ airplane|🚁 helicopter|🚲 bike|🛴 scooter|🚀 rocket|⛵ boat|🚒 fire truck|🚓 police car|🚑 ambulance|🚜 tractor|🏍️ motorcycle|🛻 pickup truck',
+  Home: '🛏️ bed|🪑 chair|🚪 door|🛁 bathtub|🚽 toilet|🪥 toothbrush|🧼 soap|🪮 comb|🧸 teddy bear|📺 TV|☎️ phone|💡 light|🔑 key|🧹 broom|🧺 basket|🕰️ clock|🪞 mirror|🧻 paper towel|🥄 spoon|🍴 fork|🥣 bowl|🍽️ plate|🥤 cup',
+  School: '📚 books|✏️ pencil|🖍️ crayon|✂️ scissors|🎒 backpack|📏 ruler|🖌️ paintbrush|📎 paper clip|🗑️ trash can|💻 computer|🎨 paint|🧩 puzzle|🎲 dice',
+  Clothes: '👕 shirt|👖 pants|🧦 socks|👟 shoes|🧢 hat|🧥 coat|👗 dress|🩳 shorts|🧤 gloves|🧣 scarf|👓 glasses|🎒 bag',
+  Body: '👀 eyes|👂 ear|👃 nose|👄 mouth|🦷 tooth|✋ hand|🦶 foot|🦵 leg|💪 arm|🧠 brain|👅 tongue',
+  Play: '⚽ soccer ball|🏀 basketball|🎈 balloon|🪁 kite|🎁 present|🥁 drum|🎸 guitar|🎹 piano|🪀 yo-yo|🫧 bubbles|🛝 slide|🎠 carousel|🧱 blocks|🪅 piñata',
+  Nature: '☀️ sun|🌙 moon|⭐ star|☁️ cloud|🌧️ rain|❄️ snow|🌈 rainbow|🌳 tree|🌸 flower|🍂 leaf|🌊 wave|🔥 fire|⛰️ mountain|🌵 cactus|🪨 rock',
+  People: '👶 baby|👦 boy|👧 girl|👨 man|👩 woman|👵 grandma|👴 grandpa|👮 police officer|👩‍⚕️ doctor|👨‍🍳 chef|👩‍🚒 firefighter|👷 builder|🧑‍🏫 teacher',
+  Actions: '🏃 running|🚶 walking|💤 sleeping|🛌 lying down|🏊 swimming|🧗 climbing|🚴 biking|💃 dancing|🤸 cartwheel|🙋 raising hand|👏 clapping|👋 waving|🍽️ eating|🛀 bathing|📖 reading|✍️ writing|🎤 singing|😴 tired',
+  Feelings: '😀 happy|😢 sad|😠 mad|😨 scared|😮 surprised|😴 sleepy|🤢 sick|😂 laughing|🤔 thinking|😋 yummy',
+  Shapes: '🔴 circle|🟥 square|🔺 triangle|⭐ star|❤️ heart|🔷 diamond|🌙 crescent|⬛ black square',
+  Colors: '🟥 red|🟧 orange|🟨 yellow|🟩 green|🟦 blue|🟪 purple|🟫 brown|⬛ black|⬜ white',
+  Numbers: '1️⃣ one|2️⃣ two|3️⃣ three|4️⃣ four|5️⃣ five|6️⃣ six|7️⃣ seven|8️⃣ eight|9️⃣ nine|🔟 ten'
+};
+const LIB = Object.entries(LIB_RAW).flatMap(([cat, s]) => s.split('|').map(x => {
+  const i = x.indexOf(' '); return {e: x.slice(0, i), label: x.slice(i + 1), cat};
+}));
+
+/* ---------- storage ---------- */
+let S = load();
+function load() {
+  try { const raw = localStorage.getItem(STORE_KEY); if (raw) return normalize(JSON.parse(raw)); } catch (e) {}
+  return seed();
+}
+function normalize(s) {
+  s.learners ||= []; s.programs ||= []; s.sessions ||= [];
+  s.settings = Object.assign({voiceURI: '', rate: 0.9, sounds: true, speak: true, theme: ''}, s.settings || {});
+  return s;
+}
+function save() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
+  catch (e) { toast('Could not save. Storage may be full, so export a backup.'); }
+}
+function seed() {
+  const L = {id: uid(), code: 'Demo learner', tokenGoal: 5, tokenIcon: '⭐', breakSeconds: 60,
+    reinforcers: ['📱 Tablet', '🫧 Bubbles', '🍪 Snack', '🎵 Music'], created: Date.now()};
+  const mk = (type, name, items, extra = {}) => {
+    const p = Object.assign(newProgram(L.id, type), {name}, extra);
+    p.targets = items.map(([img, label, answer], i) => ({id: uid(), img, label, answer: answer || '',
+      status: i < p.activeCount ? 'active' : 'queued', level: startLevel(p)}));
+    return p;
+  };
+  const s = normalize({learners: [L], programs: [], sessions: [], settings: {}});
+  s.programs.push(mk('receptive', 'Receptive ID: animals', [['🐶','dog'],['🐱','cat'],['🐮','cow'],['🐷','pig'],['🐸','frog'],['🐴','horse']], {strategy: 'mtl'}));
+  s.programs.push(mk('matching', 'Match identical: fruit', [['🍎','apple'],['🍌','banana'],['🍇','grapes'],['🍓','strawberry'],['🍊','orange']], {sd: 'Find the same', activeCount: 3}));
+  s.programs.push(mk('expressive', 'Tact: vehicles', [['🚗','car'],['🚌','bus'],['🚂','train'],['✈️','airplane'],['🚲','bike']]));
+  s.programs.push(mk('intraverbal', 'Intraverbal: animal sounds', [['','What does a dog say?','woof'],['','What does a cat say?','meow'],['','What does a cow say?','moo'],['','What does a duck say?','quack']]));
+  return s;
+}
+function newProgram(learnerId, type) {
+  return {id: uid(), learnerId, type, name: TYPES[type].label, sd: TYPES[type].sd, fieldSize: 3, trials: 10,
+    activeCount: 2, maintPct: 20, mastery: {pct: 80, sessions: 2}, strategy: 'mtl', nrSeconds: 8,
+    tokensForPrompted: true, targets: [], created: Date.now()};
+}
+const learner = id => S.learners.find(l => l.id === id);
+const program = id => S.programs.find(p => p.id === id);
+const sessionsFor = pid => S.sessions.filter(s => s.programId === pid).sort((a, b) => a.started - b.started);
+
+/* ---------- small UI helpers ---------- */
+function toast(msg) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2600);
+}
+function modal(html, onMount) {
+  const bg = document.createElement('div'); bg.className = 'modal-bg';
+  bg.innerHTML = `<div class="modal" role="dialog" aria-modal="true">${html}</div>`;
+  const close = () => bg.remove();
+  bg.addEventListener('click', e => { if (e.target === bg) close(); });
+  document.body.appendChild(bg);
+  onMount && onMount(bg.firstElementChild, close);
+  return close;
+}
+function confirmBox(msg, okLabel, onOk, danger) {
+  modal(`<p style="margin-top:0">${esc(msg)}</p><div class="row"><span class="spacer"></span>
+    <button class="btn" data-x>Cancel</button><button class="btn ${danger ? 'danger' : 'primary'}" data-ok>${esc(okLabel)}</button></div>`,
+    (m, close) => { $('[data-x]', m).onclick = close; $('[data-ok]', m).onclick = () => { close(); onOk(); }; });
+}
+const pic = (img, alt) => !img ? '<span aria-hidden="true">💬</span>'
+  : img.startsWith('data:') ? `<img src="${img}" alt="${esc(alt)}">` : `<span role="img" aria-label="${esc(alt)}">${img}</span>`;
+
+/* ---------- sound + speech ---------- */
+let AC;
+function tone(freqs, dur = 0.12) {
+  if (!S.settings.sounds) return;
+  try {
+    AC ||= new (window.AudioContext || window.webkitAudioContext)();
+    freqs.forEach((f, i) => {
+      const o = AC.createOscillator(), g = AC.createGain(), t0 = AC.currentTime + i * dur;
+      o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.2, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g).connect(AC.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+    });
+  } catch (e) {}
+}
+const chimeGood = () => tone([660, 880]);
+const chimeToken = () => tone([880, 1175, 1568], 0.1);
+function speak(text) {
+  if (!S.settings.speak || !('speechSynthesis' in window) || !text) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.rate = S.settings.rate || 0.9;
+    const v = speechSynthesis.getVoices().find(v => v.voiceURI === S.settings.voiceURI); if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+const sdText = (p, t) => (p.sd || TYPES[p.type].sd).replace('{t}', t.label);
+
+/* ---------- routing ---------- */
+const app = $('#app');
+window.addEventListener('hashchange', route);
+function go(h) { if (location.hash === h) route(); else location.hash = h; }
+function route() {
+  stopRun();
+  $$('.modal-bg').forEach(m => m.remove());
+  const [, view, id, id2] = (location.hash || '#/').split('/');
+  document.documentElement.dataset.theme = S.settings.theme || '';
+  if (view === 'l' && learner(id)) return viewLearner(id);
+  if (view === 'p' && program(id)) return viewProgram(id);
+  if (view === 'newp' && learner(id)) return viewNewProgram(id);
+  if (view === 'run' && program(id)) return viewRun(id);
+  if (view === 'data' && program(id)) return viewData(id);
+  if (view === 'ldata' && learner(id)) return viewLearnerData(id);
+  if (view === 'settings') return viewSettings();
+  return viewHome();
+}
+function shell(title, back, body, actions = '') {
+  app.innerHTML = `<header class="top">${back ? `<a class="btn ghost sm" href="${back}" aria-label="Back">←</a>` : ''}
+    <h1><span class="logo" aria-hidden="true">T</span><span>${esc(title)}</span></h1>${actions}</header>
+    <main class="wrap">${body}</main>`;
+  window.scrollTo(0, 0);
+}
+
+/* ---------- home ---------- */
+function viewHome() {
+  const items = S.learners.map(l => {
+    const progs = S.programs.filter(p => p.learnerId === l.id);
+    const last = S.sessions.filter(s => s.learnerId === l.id).sort((a, b) => b.started - a.started)[0];
+    return `<a class="item" href="#/l/${l.id}" style="text-decoration:none;color:inherit">
+      <div class="thumb">${esc(l.tokenIcon || '⭐')}</div>
+      <div class="grow"><div class="title">${esc(l.code)}</div>
+      <div class="muted" style="font-size:14px">${progs.length} program${progs.length === 1 ? '' : 's'}${last ? ` · last session ${fmtDate(last.started)}` : ''}</div></div><span aria-hidden="true">›</span></a>`;
+  }).join('');
+  shell('Trialwise', '', `
+    <div class="row"><h2 style="margin:8px 0">Learners</h2><span class="spacer"></span>
+      <button class="btn primary" id="addL">+ Add learner</button></div>
+    <p class="muted" style="margin-top:0">Use a code or initials, not a full name. Everything stays on this device until you export it.</p>
+    <div class="list">${items || '<div class="card muted">No learners yet.</div>'}</div>`,
+    `<a class="btn ghost sm" href="#/settings">Settings</a>`);
+  $('#addL').onclick = () => editLearner();
+}
+function editLearner(l) {
+  const isNew = !l;
+  l ||= {id: uid(), code: '', tokenGoal: 5, tokenIcon: '⭐', breakSeconds: 60, reinforcers: ['📱 Tablet', '🫧 Bubbles', '🍪 Snack'], created: Date.now()};
+  modal(`<h2 style="margin-top:0">${isNew ? 'Add learner' : 'Edit learner'}</h2>
+    <label class="f"><span>Code or initials</span><input type="text" id="lc" value="${esc(l.code)}" placeholder="e.g. JD-04" maxlength="40"></label>
+    <div class="two">
+      <label class="f"><span>Tokens to earn a break</span><input type="number" id="lg" min="1" max="10" value="${l.tokenGoal}"></label>
+      <label class="f"><span>Token picture</span><select id="li">${['⭐','🟢','❤️','🚗','🦖','🐶','⚽','🍪','🌈','🦄'].map(e => `<option ${e === l.tokenIcon ? 'selected' : ''}>${e}</option>`).join('')}</select></label>
+      <label class="f"><span>Break length (seconds)</span><input type="number" id="lb" min="10" max="600" value="${l.breakSeconds}"></label>
+    </div>
+    <label class="f"><span>Reinforcers (one per line, emoji first if you like)</span><textarea id="lr" rows="4">${esc(l.reinforcers.join('\n'))}</textarea></label>
+    <div class="row">${isNew ? '' : '<button class="btn danger" id="ld">Delete</button>'}<span class="spacer"></span>
+      <button class="btn" data-x>Cancel</button><button class="btn primary" id="ls">Save</button></div>`,
+  (m, close) => {
+    $('[data-x]', m).onclick = close;
+    $('#ls', m).onclick = () => {
+      const code = $('#lc', m).value.trim(); if (!code) return toast('Add a code or initials.');
+      Object.assign(l, {code, tokenGoal: clamp(+$('#lg', m).value || 5, 1, 10), tokenIcon: $('#li', m).value,
+        breakSeconds: clamp(+$('#lb', m).value || 60, 10, 600),
+        reinforcers: $('#lr', m).value.split('\n').map(s => s.trim()).filter(Boolean)});
+      if (isNew) S.learners.push(l); save(); close(); isNew ? go('#/l/' + l.id) : route();
+    };
+    if (!isNew) $('#ld', m).onclick = () => confirmBox(`Delete ${l.code} and all of their programs and data? This can't be undone.`, 'Delete', () => {
+      S.programs = S.programs.filter(p => p.learnerId !== l.id); S.sessions = S.sessions.filter(s => s.learnerId !== l.id);
+      S.learners = S.learners.filter(x => x !== l); save(); close(); go('#/');
+    }, true);
+  });
+}
+
+/* ---------- learner ---------- */
+function progSummary(p) {
+  const c = {active: 0, mastered: 0, queued: 0}; p.targets.forEach(t => c[t.status]++);
+  const ss = sessionsFor(p.id), last = ss[ss.length - 1];
+  return {c, last, lastPct: last ? pct(last.trials.filter(t => t.score === 'C').length, last.trials.length) : null};
+}
+function viewLearner(id) {
+  const l = learner(id);
+  const progs = S.programs.filter(p => p.learnerId === id);
+  const rows = progs.map(p => {
+    const {c, last, lastPct} = progSummary(p);
+    return `<div class="card">
+      <div class="row" style="align-items:flex-start"><div class="grow" style="flex:1;min-width:0">
+        <div class="title" style="font-weight:700">${esc(p.name)}</div>
+        <div class="muted" style="font-size:14px">${TYPES[p.type].label}${last ? ` · last ${fmtDate(last.started)}: ${lastPct}% independent` : ' · no sessions yet'}</div></div></div>
+      <div class="row" style="margin:10px 0;gap:6px"><span class="pill active">${c.active} in training</span><span class="pill mastered">${c.mastered} mastered</span><span class="pill queued">${c.queued} up next</span></div>
+      <div class="row"><a class="btn primary" href="#/run/${p.id}">▶ Run</a><a class="btn" href="#/data/${p.id}">Data</a><a class="btn" href="#/p/${p.id}">Edit</a></div></div>`;
+  }).join('');
+  shell(l.code, '#/', `
+    <div class="row" style="margin-top:8px"><span class="muted">${l.tokenIcon} × ${l.tokenGoal} for a ${l.breakSeconds}s break · ${l.reinforcers.length} reinforcers</span><span class="spacer"></span>
+      <button class="btn sm" id="editL">Edit learner</button><a class="btn sm" href="#/ldata/${id}">All data</a></div>
+    <div class="row"><h2>Programs</h2><span class="spacer"></span><a class="btn primary" href="#/newp/${id}">+ New program</a></div>
+    <div class="grid">${rows || '<div class="card muted">No programs yet. Add one to start teaching.</div>'}</div>`);
+  $('#editL').onclick = () => editLearner(l);
+}
+function viewNewProgram(lid) {
+  shell('New program', '#/l/' + lid, `<h2>What kind of program?</h2><div class="grid">${Object.entries(TYPES).map(([k, t]) =>
+    `<button class="card" data-t="${k}" style="text-align:left;cursor:pointer"><div style="font-weight:700;font-size:17px">${t.label}</div><div class="muted">${t.desc}</div></button>`).join('')}</div>`);
+  $$('[data-t]').forEach(b => b.onclick = () => {
+    const p = newProgram(lid, b.dataset.t); S.programs.push(p); save(); go('#/p/' + p.id);
+  });
+}
+
+/* ---------- program editor ---------- */
+function viewProgram(id) {
+  const p = program(id), T = TYPES[p.type], L = levelsFor(p);
+  const tRows = p.targets.map((t, i) => `<div class="tgt" data-i="${i}">
+      <button class="thumb" data-pic="${i}" title="Change picture" style="border:0;cursor:pointer">${pic(t.img, t.label)}</button>
+      <div class="fields ${p.type === 'intraverbal' ? '' : 'one'}">
+        <input type="text" data-f="label" value="${esc(t.label)}" aria-label="${p.type === 'intraverbal' ? 'Question' : 'Name'}" placeholder="${p.type === 'intraverbal' ? 'Question' : 'Name'}">
+        ${p.type === 'intraverbal' ? `<input type="text" data-f="answer" value="${esc(t.answer)}" aria-label="Answer" placeholder="Answer">` : ''}
+        <div class="row" style="gap:6px;grid-column:1/-1">
+          <select data-f="status" aria-label="Status" style="width:auto">${['queued','active','mastered'].map(s => `<option value="${s}" ${t.status === s ? 'selected' : ''}>${{queued:'Up next',active:'In training',mastered:'Mastered'}[s]}</option>`).join('')}</select>
+          <select data-f="level" aria-label="Prompt level" style="width:auto">${L.map((x, k) => `<option value="${k}" ${t.level === k ? 'selected' : ''}>${x}</option>`).join('')}</select>
+        </div></div>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <button class="btn sm ghost" data-up="${i}" aria-label="Move up" ${i ? '' : 'disabled'}>↑</button>
+        <button class="btn sm ghost danger" data-del="${i}" aria-label="Remove">✕</button></div></div>`).join('');
+  const enough = !T.screen || p.targets.length >= p.fieldSize;
+  shell(p.name, '#/l/' + p.learnerId, `
+    <div class="card" style="margin-top:8px">
+      <label class="f"><span>Program name</span><input type="text" id="pn" value="${esc(p.name)}"></label>
+      <div class="muted" style="font-size:14px">${T.label}: ${T.desc}</div>
+      <div class="two">
+        <label class="f"><span>Instruction (${'{t}'} is the target)</span><input type="text" id="psd" value="${esc(p.sd)}"></label>
+        <label class="f"><span>Trials per session</span><input type="number" id="ptr" min="1" max="100" value="${p.trials}"></label>
+        ${T.screen ? `<label class="f"><span>Pictures on screen (field size)</span><input type="number" id="pfs" min="2" max="8" value="${p.fieldSize}"></label>
+        <label class="f"><span>No response after (seconds)</span><input type="number" id="pnr" min="3" max="60" value="${p.nrSeconds}"></label>` : ''}
+        <label class="f"><span>Targets in training at once</span><input type="number" id="pac" min="1" max="10" value="${p.activeCount}"></label>
+        <label class="f"><span>Mastered targets mixed in for maintenance (%)</span><input type="number" id="pmp" min="0" max="80" value="${p.maintPct}"></label>
+        <label class="f"><span>Mastery: independent correct at least (%)</span><input type="number" id="pmc" min="50" max="100" value="${p.mastery.pct}"></label>
+        <label class="f"><span>…for this many sessions in a row</span><input type="number" id="pms" min="1" max="10" value="${p.mastery.sessions}"></label>
+        <label class="f"><span>Prompting</span><select id="pst">${Object.entries(STRATEGIES).map(([k, s]) => `<option value="${k}" ${p.strategy === k ? 'selected' : ''}>${s.label}</option>`).join('')}</select></label>
+        <label class="f"><span>Prompted answers earn tokens</span><select id="ptp"><option value="0">No, only independent</option><option value="1" ${p.tokensForPrompted ? 'selected' : ''}>Yes</option></select></label>
+      </div>
+      <p class="muted" style="font-size:14px;margin-bottom:0">When a target meets mastery it moves to maintenance and the next one starts automatically. Help fades one step after a session with no errors, and comes back one step if accuracy drops below 50%.</p>
+    </div>
+    <div class="row"><h2>Targets</h2><span class="spacer"></span>
+      ${p.type !== 'intraverbal' ? '<button class="btn" id="addPic">+ From pictures</button><button class="btn" id="addUp">+ Upload photo</button>' : ''}
+      <button class="btn" id="addTxt">+ ${p.type === 'intraverbal' ? 'Question' : 'Text only'}</button></div>
+    ${enough ? '' : `<div class="card" style="background:var(--warn-soft);color:var(--warn);margin-bottom:8px">Add at least ${p.fieldSize} targets so there are enough pictures for the field.</div>`}
+    <div class="list" id="tl">${tRows || '<div class="card muted">No targets yet.</div>'}</div>
+    <input type="file" id="file" accept="image/*" multiple hidden>
+    <div class="row" style="margin-top:20px"><button class="btn danger" id="delP">Delete program</button><span class="spacer"></span>
+      <a class="btn" href="#/l/${p.learnerId}">Done</a><a class="btn primary" href="#/run/${p.id}">▶ Run session</a></div>`);
+  const num = (sel, def, a, b) => { const el = $(sel); return el ? clamp(+el.value || def, a, b) : def; };
+  const commit = () => {
+    p.name = $('#pn').value.trim() || T.label; p.sd = $('#psd').value.trim() || T.sd;
+    p.trials = num('#ptr', 10, 1, 100); p.fieldSize = num('#pfs', p.fieldSize, 2, 8); p.nrSeconds = num('#pnr', p.nrSeconds, 3, 60);
+    p.activeCount = num('#pac', 2, 1, 10); p.maintPct = num('#pmp', 20, 0, 80);
+    p.mastery = {pct: num('#pmc', 80, 50, 100), sessions: num('#pms', 2, 1, 10)};
+    p.strategy = $('#pst').value; p.tokensForPrompted = $('#ptp').value === '1';
+    save();
+  };
+  $$('.card input, .card select').forEach(el => el.addEventListener('change', () => { commit(); if (['pfs','pst'].includes(el.id)) viewProgram(id); }));
+  $$('#tl .tgt').forEach(row => {
+    const t = p.targets[+row.dataset.i];
+    $$('[data-f]', row).forEach(el => el.addEventListener('change', () => {
+      const f = el.dataset.f; t[f] = f === 'level' ? +el.value : el.value.trim();
+      if (f === 'status' && t.status === 'mastered') t.masteredAt ||= Date.now();
+      save();
+    }));
+  });
+  $$('[data-del]').forEach(b => b.onclick = () => { p.targets.splice(+b.dataset.del, 1); save(); viewProgram(id); });
+  $$('[data-up]').forEach(b => b.onclick = () => { const i = +b.dataset.up; [p.targets[i - 1], p.targets[i]] = [p.targets[i], p.targets[i - 1]]; save(); viewProgram(id); });
+  $$('[data-pic]').forEach(b => b.onclick = () => openPicker(img => { p.targets[+b.dataset.pic].img = img.e; save(); viewProgram(id); }, true));
+  const addT = (img, label) => {
+    const active = p.targets.filter(t => t.status === 'active').length;
+    p.targets.push({id: uid(), img, label, answer: '', status: active < p.activeCount ? 'active' : 'queued', level: startLevel(p)});
+  };
+  $('#addPic') && ($('#addPic').onclick = () => openPicker(it => { addT(it.e, it.label); save(); viewProgram(id); }));
+  $('#addUp') && ($('#addUp').onclick = () => $('#file').click());
+  $('#file').onchange = async e => {
+    for (const f of e.target.files) { try { addT(await shrink(f), f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ')); } catch (err) { toast('Could not read ' + f.name); } }
+    save(); viewProgram(id);
+  };
+  $('#addTxt').onclick = () => { addT('', p.type === 'intraverbal' ? 'New question?' : 'new target'); save(); viewProgram(id);
+    const ins = $$('#tl input[data-f=label]'); ins[ins.length - 1]?.select(); };
+  $('#delP').onclick = () => confirmBox(`Delete "${p.name}" and its session data?`, 'Delete', () => {
+    S.programs = S.programs.filter(x => x !== p); S.sessions = S.sessions.filter(s => s.programId !== p.id); save(); go('#/l/' + p.learnerId);
+  }, true);
+}
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => { const im = new Image(); im.onload = () => {
+      const s = 320, c = document.createElement('canvas'), k = Math.min(1, s / Math.max(im.width, im.height));
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.78));
+    }; im.onerror = rej; im.src = r.result; };
+    r.onerror = rej; r.readAsDataURL(file);
+  });
+}
+function openPicker(onPick, single) {
+  let cat = 'Animals', q = '';
+  modal(`<div class="row"><h2 style="margin:0">Pick pictures</h2><span class="spacer"></span><button class="btn sm" data-x>Done</button></div>
+    <input type="text" id="pq" placeholder="Search, e.g. dog" style="margin-top:10px">
+    <div class="tabs" id="pc"></div><div class="picker" id="pg"></div>`, (m, close) => {
+    const draw = () => {
+      $('#pc', m).innerHTML = Object.keys(LIB_RAW).map(c => `<button class="${!q && c === cat ? 'on' : ''}" data-c="${c}">${c}</button>`).join('');
+      const items = q ? LIB.filter(x => x.label.toLowerCase().includes(q)) : LIB.filter(x => x.cat === cat);
+      $('#pg', m).innerHTML = items.map(x => `<button data-e="${LIB.indexOf(x)}"><b>${x.e}</b>${esc(x.label)}</button>`).join('') || '<p class="muted">No matches.</p>';
+      $$('[data-c]', m).forEach(b => b.onclick = () => { cat = b.dataset.c; q = ''; $('#pq', m).value = ''; draw(); });
+      $$('[data-e]', m).forEach(b => b.onclick = () => {
+        onPick(LIB[+b.dataset.e]); if (single) return close();
+        b.style.borderColor = 'var(--good)'; b.style.background = 'var(--good-soft)'; b.disabled = true;
+      });
+    };
+    $('#pq', m).oninput = e => { q = e.target.value.trim().toLowerCase(); draw(); };
+    $('[data-x]', m).onclick = close; draw();
+  });
+}
+
+/* ---------- session runner ---------- */
+let R = null;
+function stopRun() {
+  if (!R) return;
+  R.timers.forEach(clearTimeout); R.timers = []; clearInterval(R.breakTimer);
+  try { speechSynthesis.cancel(); } catch (e) {}
+  R = null;
+}
+function buildQueue(p) {
+  let active = p.targets.filter(t => t.status === 'active');
+  if (active.length < p.activeCount) {
+    p.targets.filter(t => t.status === 'queued').slice(0, p.activeCount - active.length)
+      .forEach(t => { t.status = 'active'; t.level ??= startLevel(p); });
+    active = p.targets.filter(t => t.status === 'active');
+  }
+  const maint = p.targets.filter(t => t.status === 'mastered');
+  if (!active.length && !maint.length) return [];
+  let nM = maint.length ? Math.round(p.trials * p.maintPct / 100) : 0;
+  if (!active.length) nM = p.trials;
+  const q = [];
+  for (let i = 0; i < p.trials - nM; i++) q.push(active[i % active.length].id);
+  const ms = shuffle(maint); for (let i = 0; i < nM; i++) q.push(ms[i % ms.length].id);
+  // shuffle, avoiding the same target three times in a row
+  let best = shuffle(q);
+  for (let k = 0; k < 30; k++) {
+    if (!best.some((x, i) => i > 1 && x === best[i - 1] && x === best[i - 2])) break;
+    best = shuffle(q);
+  }
+  return best;
+}
+function viewRun(id) {
+  const p = program(id), l = learner(p.learnerId);
+  const queue = buildQueue(p); save();
+  if (!queue.length) { toast('Add targets before running a session.'); return go('#/p/' + id); }
+  if (TYPES[p.type].screen && p.targets.length < 2) { toast('Add at least 2 targets.'); return go('#/p/' + id); }
+  R = {p, l, queue, i: 0, trials: [], tokens: 0, ioa: false, started: Date.now(), timers: [], extraLevel: {}};
+  app.innerHTML = `<div class="run" id="run">
+    <div class="run-top">
+      <button class="btn sm" id="quit" aria-label="End session">✕ End</button>
+      <div class="tokens" id="tokens" aria-label="Token board"></div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+        <span class="muted" id="count" style="font-size:13px"></span><div class="progress"><div id="prog" style="width:0"></div></div></div>
+    </div>
+    <div class="stage" id="stage"></div>
+    <div id="instr"></div></div>`;
+  $('#quit').onclick = () => {
+    if (!R.trials.length) return go('#/l/' + l.id);
+    confirmBox(`End the session now and save ${R.trials.length} trial${R.trials.length === 1 ? '' : 's'}?`, 'End and save', finishRun);
+  };
+  drawTokens(); nextTrial();
+}
+function drawTokens(pop) {
+  const {l} = R;
+  $('#tokens').innerHTML = Array.from({length: l.tokenGoal}, (_, i) =>
+    `<div class="tok ${i < R.tokens ? 'on' : ''}" ${pop && i === R.tokens - 1 ? 'style="transform:scale(1.3)"' : ''}>${i < R.tokens ? l.tokenIcon : ''}</div>`).join('');
+  $('#count').textContent = `Trial ${Math.min(R.i + 1, R.queue.length)} of ${R.queue.length}`;
+  $('#prog').style.width = pct(R.i, R.queue.length) + '%';
+}
+function later(fn, ms) { const t = setTimeout(fn, ms); R.timers.push(t); return t; }
+function clearTimers() { R.timers.forEach(clearTimeout); R.timers = []; }
+function nextTrial() {
+  if (!R) return;
+  clearTimers();
+  if (R.i >= R.queue.length) return finishRun();
+  const t = R.p.targets.find(x => x.id === R.queue[R.i]);
+  if (!t) { R.i++; return nextTrial(); }
+  drawTokens();
+  TYPES[R.p.type].screen ? screenTrial(t) : spokenTrial(t);
+}
+function effectiveLevel(t) {
+  // Maintenance trials are always independent. A miss earlier in this session adds one step of help (transfer trial).
+  if (t.status === 'mastered') return indepLevel(R.p);
+  const bump = R.extraLevel[t.id] || 0;
+  return clamp((t.level ?? startLevel(R.p)) - bump, 0, indepLevel(R.p));
+}
+function pickField(t) {
+  const p = R.p, size = Math.min(p.fieldSize, p.targets.length);
+  const others = shuffle(p.targets.filter(x => x.id !== t.id && x.img !== t.img)).slice(0, size - 1);
+  return shuffle([t, ...others]);
+}
+function cardSize(n) {
+  const w = Math.min(window.innerWidth, 1000), h = window.innerHeight;
+  const per = n <= 3 ? n : Math.ceil(n / 2);
+  return Math.floor(clamp(Math.min((w - 40) / per - 24, (h - 260) / (n <= 3 ? 1.4 : 2.6)), 90, 240));
+}
+function screenTrial(t, correction) {
+  const p = R.p, level = correction ? 1 : effectiveLevel(t), L = SCREEN_PROMPTS[level];
+  const field = L === 'Full' && !correction ? [t] : (correction?.field || pickField(t));
+  const cw = cardSize(field.length);
+  const sd = sdText(p, t);
+  $('#stage').innerHTML = `
+    ${p.type === 'matching' ? `<div class="sample" aria-label="Match this">${pic(t.img, t.label)}</div>` : ''}
+    <div class="sd" id="sdline">${esc(sd)} <button class="btn sm ghost" id="say" aria-label="Say it again">🔊</button></div>
+    <div class="field" style="--cw:${cw}px">${field.map(x => `<button class="choice" data-id="${x.id}" aria-label="${esc(x.label)}">${pic(x.img, x.label)}</button>`).join('')}</div>
+    <div class="muted" style="font-size:13px">${correction ? 'Error correction (not scored)' : t.status === 'mastered' ? 'Maintenance' : 'Help: ' + L}</div>`;
+  $('#instr').innerHTML = '';
+  $('#say').onclick = () => speak(sd);
+  speak(sd);
+  const correctBtn = $(`.choice[data-id="${t.id}"]`);
+  if (L === 'Highlight' || correction) correctBtn.classList.add('glow');
+  if (L === 'Point') later(() => { if (correctBtn.isConnected) correctBtn.insertAdjacentHTML('beforeend', '<span class="hand" aria-hidden="true">👆</span>'); }, 1500);
+  let done = false;
+  const respond = (score, chosen) => {
+    if (done) return; done = true; clearTimers();
+    if (correction) {
+      correctBtn.classList.remove('glow'); correctBtn.classList.add('right'); chimeGood();
+      return later(() => { R.i++; nextTrial(); }, 700);
+    }
+    R.trials.push({targetId: t.id, label: t.label, score, level: L, maint: t.status === 'mastered', chosen: chosen || null, ts: Date.now()});
+    if (score === 'C' || score === 'P') {
+      correctBtn.classList.add('right'); $$('.choice').forEach(b => b !== correctBtn && b.classList.add('dim'));
+      chimeGood();
+      const earn = score === 'C' || p.tokensForPrompted;
+      later(() => earn ? giveToken() : (R.i++, nextTrial()), 650);
+    } else {
+      // Neutral response, then a re-presentation with the answer highlighted. Next time this target gets one more step of help.
+      if (t.status !== 'mastered') R.extraLevel[t.id] = (R.extraLevel[t.id] || 0) + 1;
+      $$('.choice').forEach(b => b.disabled = true);
+      later(() => screenTrial(t, {field}), 700);
+    }
+  };
+  $$('.choice').forEach(b => b.onclick = () => {
+    const ok = b.dataset.id === t.id;
+    if (correction && !ok) return;
+    respond(ok ? (L === 'Independent' && !correction ? 'C' : 'P') : 'I', b.dataset.id);
+  });
+  later(() => respond('NR'), (correction ? 30 : p.nrSeconds) * 1000);
+}
+function spokenTrial(t) {
+  const p = R.p, iv = p.type === 'intraverbal';
+  const sd = sdText(p, t);
+  let lvl = effectiveLevel(t);
+  const scores = {a: null, b: null};
+  $('#stage').innerHTML = iv
+    ? `<div class="big-emoji" aria-hidden="true">💬</div><div class="sd">${esc(t.label)}</div>`
+    : `<div class="sample" style="width:min(60vw,320px);font-size:min(40vw,200px)">${pic(t.img, t.label)}</div>`;
+  const row = who => `<div class="score" data-who="${who}">
+      <button class="c" data-s="C">✓ Correct</button><button class="p" data-s="P">Prompted</button>
+      <button class="i" data-s="I">✗ Incorrect</button><button class="n" data-s="NR">No response</button></div>`;
+  $('#instr').innerHTML = `<div class="instr">
+    <div class="row sdline"><span>Say: <b>${esc(sd)}</b>${t.answer || !iv ? ` · Answer: <b>${esc(iv ? t.answer : t.label)}</b>` : ''}${t.status === 'mastered' ? ' · <span class="pill mastered">maintenance</span>' : ''}</span>
+      <span class="spacer"></span><button class="btn sm" id="say">🔊 Read aloud</button>
+      <label class="row" style="gap:4px;font-size:14px"><input type="checkbox" id="ioa" ${R.ioa ? 'checked' : ''}> IOA</label></div>
+    <div><div class="muted" style="font-size:13px;margin-bottom:4px">Prompt used if you score Prompted (suggested: ${SPOKEN_PROMPTS[lvl]})</div>
+      <div class="chips" id="lv">${SPOKEN_PROMPTS.slice(0, -1).map((x, k) => `<button data-l="${k}" class="${k === Math.min(lvl, SPOKEN_PROMPTS.length - 2) ? 'on' : ''}">${x}</button>`).join('')}</div></div>
+    ${R.ioa ? '<div class="muted" style="font-size:13px">Observer 1 (therapist)</div>' : ''}${row('a')}
+    ${R.ioa ? '<div class="muted" style="font-size:13px">Observer 2 (supervisor), scores without looking</div>' + row('b') : ''}</div>`;
+  let chosenPrompt = Math.min(lvl, SPOKEN_PROMPTS.length - 2);
+  $$('#lv button').forEach(b => b.onclick = () => { chosenPrompt = +b.dataset.l; $$('#lv button').forEach(x => x.classList.toggle('on', x === b)); });
+  $('#say').onclick = () => speak(sd);
+  $('#ioa').onchange = e => { R.ioa = e.target.checked; spokenTrial(t); };
+  $$('.score button').forEach(b => b.onclick = () => {
+    const who = b.parentElement.dataset.who; scores[who] = b.dataset.s;
+    $$('button', b.parentElement).forEach(x => x.classList.toggle('picked', x === b));
+    if (!scores.a || (R.ioa && !scores.b)) return;
+    $$('.score button').forEach(x => x.disabled = true);
+    const s = scores.a;
+    R.trials.push({targetId: t.id, label: t.label, score: s, level: s === 'P' ? SPOKEN_PROMPTS[chosenPrompt] : s === 'C' ? 'Independent' : '',
+      maint: t.status === 'mastered', ioa: R.ioa ? scores.b : undefined, ts: Date.now()});
+    if ((s === 'I' || s === 'NR') && t.status !== 'mastered') R.extraLevel[t.id] = (R.extraLevel[t.id] || 0) + 1;
+    if (s === 'C' || s === 'P') chimeGood();
+    const earn = s === 'C' || (s === 'P' && p.tokensForPrompted);
+    later(() => earn ? giveToken() : (R.i++, nextTrial()), 350);
+  });
+}
+function giveToken() {
+  R.tokens++; chimeToken(); drawTokens(true);
+  const b = document.createElement('div'); b.className = 'burst'; b.textContent = R.l.tokenIcon; document.body.appendChild(b);
+  setTimeout(() => b.remove(), 800);
+  R.i++;
+  if (R.tokens >= R.l.tokenGoal) later(showBreak, 700); else later(nextTrial, 500);
+}
+function showBreak() {
+  const l = R.l;
+  $('#instr').innerHTML = '';
+  $('#stage').innerHTML = `<div class="break"><div class="big-emoji" aria-hidden="true">🎉</div>
+    <div class="sd" style="font-size:28px">You did it! Pick a break.</div>
+    <div class="rein">${(l.reinforcers.length ? l.reinforcers : ['🎉 Break']).map((r, i) => {
+      const m = r.match(/^(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)\s*(.*)$/u);
+      return `<button data-r="${i}"><b>${m ? m[1] : '⭐'}</b>${esc(m ? m[2] : r)}</button>`;
+    }).join('')}</div>
+    <button class="btn" id="skip">Skip break</button></div>`;
+  speak('You did it! Pick a break.');
+  const back = () => { clearInterval(R.breakTimer); R.tokens = 0; drawTokens(); nextTrial(); };
+  $('#skip').onclick = back;
+  $$('[data-r]').forEach(b => b.onclick = () => {
+    const r = l.reinforcers[+b.dataset.r] || 'Break';
+    R.breaks = (R.breaks || []).concat({choice: r, ts: Date.now()});
+    let left = l.breakSeconds, total = l.breakSeconds;
+    const C = 2 * Math.PI * 80;
+    $('#stage').innerHTML = `<div class="break"><div class="sd">${esc(r)}</div>
+      <svg class="ring" viewBox="0 0 180 180" aria-hidden="true"><circle cx="90" cy="90" r="80" fill="none" stroke="var(--surface-2)" stroke-width="14"/>
+      <circle id="arc" cx="90" cy="90" r="80" fill="none" stroke="var(--brand)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0" transform="rotate(-90 90 90)"/>
+      <text id="sec" x="90" y="102" text-anchor="middle" font-size="38" font-weight="700" fill="var(--text)">${left}</text></svg>
+      <button class="btn primary" id="done">Back to work</button></div>`;
+    $('#done').onclick = back;
+    R.breakTimer = setInterval(() => {
+      left--; if (!$('#sec')) return clearInterval(R.breakTimer);
+      $('#sec').textContent = Math.max(left, 0); $('#arc').setAttribute('stroke-dashoffset', C * (1 - left / total));
+      if (left <= 0) { clearInterval(R.breakTimer); tone([523, 659, 784]); speak('Time for work!'); }
+    }, 1000);
+  });
+}
+
+/* ---------- end of session: mastery + fading rules ---------- */
+function targetStats(trials) {
+  const m = {};
+  trials.forEach(t => {
+    const s = m[t.targetId] ||= {n: 0, C: 0, P: 0, I: 0, NR: 0, maint: t.maint};
+    s.n++; s[t.score]++;
+  });
+  return m;
+}
+function applyRules(p, session) {
+  const changes = [], stats = targetStats(session.trials), past = sessionsFor(p.id);
+  const N = p.mastery.sessions, top = indepLevel(p);
+  p.targets.forEach(t => {
+    const s = stats[t.id]; if (!s) return;
+    const indep = pct(s.C, s.n);
+    if (t.status === 'active') {
+      // fading: a session with no errors removes one step of help; under 50% adds one back
+      const before = t.level ?? startLevel(p);
+      if (s.I + s.NR === 0 && s.n >= 2 && before < top) t.level = before + 1;
+      else if (pct(s.C + s.P, s.n) < 50 && before > 0) t.level = before - 1;
+      if (t.level !== before) changes.push({kind: t.level > before ? 'fade' : 'more', label: t.label, to: levelsFor(p)[t.level]});
+      // mastery: last N sessions with this target all at or above criterion (independent only)
+      const hist = past.concat(session).filter(x => x.trials.some(tr => tr.targetId === t.id && !tr.maint)).slice(-N);
+      const ok = hist.length >= N && hist.every(x => {
+        const tt = x.trials.filter(tr => tr.targetId === t.id); return pct(tt.filter(tr => tr.score === 'C').length, tt.length) >= p.mastery.pct;
+      });
+      if (ok) { t.status = 'mastered'; t.masteredAt = Date.now(); t.level = top; changes.push({kind: 'mastered', label: t.label}); }
+    } else if (t.status === 'mastered' && s.maint) {
+      // maintenance: two misses-of-criterion in a row sends it back to training
+      const prev = past.slice().reverse().find(x => x.trials.some(tr => tr.targetId === t.id && tr.maint));
+      const prevPct = prev ? (tt => pct(tt.filter(tr => tr.score === 'C').length, tt.length))(prev.trials.filter(tr => tr.targetId === t.id)) : 100;
+      if (indep < p.mastery.pct && prevPct < p.mastery.pct) {
+        t.status = 'active'; t.level = Math.max(0, top - 1); changes.push({kind: 'reopened', label: t.label});
+      }
+    }
+  });
+  // start the next targets in the queue
+  let active = p.targets.filter(t => t.status === 'active').length;
+  for (const t of p.targets) {
+    if (active >= p.activeCount) break;
+    if (t.status === 'queued') { t.status = 'active'; t.level = startLevel(p); active++; changes.push({kind: 'started', label: t.label}); }
+  }
+  return changes;
+}
+function finishRun() {
+  if (!R) return;
+  const {p, l} = R;
+  clearTimers(); clearInterval(R.breakTimer);
+  const session = {id: uid(), programId: p.id, learnerId: l.id, type: p.type, started: R.started, ended: Date.now(),
+    trials: R.trials, breaks: R.breaks || [], ioa: R.trials.some(t => t.ioa)};
+  let changes = [];
+  if (session.trials.length) { changes = applyRules(p, session); session.changes = changes; S.sessions.push(session); save(); }
+  R = null;
+  const n = session.trials.length, c = session.trials.filter(t => t.score === 'C').length, pr = session.trials.filter(t => t.score === 'P').length;
+  const ioaT = session.trials.filter(t => t.ioa), agree = ioaT.filter(t => t.ioa === t.score).length;
+  const stats = targetStats(session.trials);
+  const icon = {mastered: '🏆', fade: '⬇️', more: '⬆️', started: '🆕', reopened: '↩️'};
+  const text = c2 => ({mastered: `${c2.label} is mastered and moves to maintenance`, fade: `${c2.label}: less help next time (${c2.to})`,
+    more: `${c2.label}: more help next time (${c2.to})`, started: `${c2.label} starts training`, reopened: `${c2.label} slipped in maintenance and is back in training`})[c2.kind];
+  shell('Session complete', '#/l/' + l.id, `
+    <div class="grid" style="margin-top:8px">
+      <div class="card"><div class="muted">Independent</div><div class="stat">${pct(c, n)}%</div><div class="muted">${c} of ${n} trials</div></div>
+      <div class="card"><div class="muted">Prompted</div><div class="stat">${pct(pr, n)}%</div><div class="muted">${pr} trials</div></div>
+      ${ioaT.length ? `<div class="card"><div class="muted">IOA (trial by trial)</div><div class="stat">${pct(agree, ioaT.length)}%</div><div class="muted">${agree} of ${ioaT.length} agreed</div></div>` : ''}
+    </div>
+    ${changes.length ? `<h2>What changed</h2><div class="list">${changes.map(x => `<div class="item"><span style="font-size:22px">${icon[x.kind]}</span><div class="grow">${esc(text(x))}</div></div>`).join('')}</div>` : ''}
+    <h2>By target</h2><div class="card tablewrap"><table><thead><tr><th>Target</th><th class="num">Trials</th><th class="num">Indep.</th><th class="num">Prompted</th><th class="num">Incorrect</th><th class="num">No resp.</th></tr></thead><tbody>
+    ${Object.entries(stats).map(([tid, s]) => { const t = p.targets.find(x => x.id === tid);
+      return `<tr><td>${esc(t ? t.label : '?')}${s.maint ? ' <span class="pill mastered">maint.</span>' : ''}</td><td class="num">${s.n}</td><td class="num">${s.C}</td><td class="num">${s.P}</td><td class="num">${s.I}</td><td class="num">${s.NR}</td></tr>`; }).join('')}
+    </tbody></table></div>
+    <div class="row" style="margin-top:16px"><button class="btn" data-go="#/data/${p.id}">See graph</button><span class="spacer"></span>
+      <button class="btn" data-go="#/l/${l.id}">Done</button><button class="btn primary" data-go="#/run/${p.id}">▶ Run again</button></div>`);
+  history.replaceState(null, '', '#/l/' + l.id);
+  $$('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+}
+
+/* ---------- data + graphs ---------- */
+function sessionPct(s, tid) {
+  const tt = tid ? s.trials.filter(t => t.targetId === tid) : s.trials.filter(t => !t.maint);
+  return tt.length ? pct(tt.filter(t => t.score === 'C').length, tt.length) : null;
+}
+function chartSVG(p, ss, tid) {
+  const W = 720, H = 260, ml = 36, mr = 28, mt = 14, mb = 30;
+  const xs = i => ml + (ss.length <= 1 ? (W - ml - mr) / 2 : i * (W - ml - mr) / (ss.length - 1));
+  const ys = v => mt + (100 - v) * (H - mt - mb) / 100;
+  const pts = ss.map((s, i) => [xs(i), sessionPct(s, tid)]).filter(x => x[1] !== null);
+  const pp = ss.map((s, i) => { const tt = tid ? s.trials.filter(t => t.targetId === tid) : s.trials.filter(t => !t.maint);
+    return tt.length ? [xs(i), pct(tt.filter(t => t.score === 'C' || t.score === 'P').length, tt.length)] : null; }).filter(Boolean);
+  const line = a => a.map((x, i) => `${i ? 'L' : 'M'}${x[0].toFixed(1)},${ys(x[1]).toFixed(1)}`).join('');
+  const crit = ys(p.mastery.pct);
+  const phase = ss.map((s, i) => (s.changes || []).filter(c => c.kind === 'mastered' && (!tid || p.targets.find(t => t.id === tid)?.label === c.label))
+    .map(c => `<line x1="${xs(i) + 4}" x2="${xs(i) + 4}" y1="${mt}" y2="${H - mb}" stroke="var(--good)" stroke-dasharray="3 3"/><text x="${xs(i) + 7}" y="${mt + 10}">🏆 ${esc(c.label)}</text>`).join('')).join('');
+  const step = Math.max(1, Math.ceil(ss.length / 10));
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Percent independent correct by session">
+    ${[0, 25, 50, 75, 100].map(v => `<line class="axis" x1="${ml}" x2="${W - mr}" y1="${ys(v)}" y2="${ys(v)}"/><text x="${ml - 6}" y="${ys(v) + 4}" text-anchor="end">${v}</text>`).join('')}
+    <line x1="${ml}" x2="${W - mr}" y1="${crit}" y2="${crit}" stroke="var(--good)" stroke-width="1.5" stroke-dasharray="6 4" opacity=".7"/>
+    ${phase}
+    <path d="${line(pp)}" fill="none" stroke="var(--warn)" stroke-width="2" stroke-dasharray="4 3"/>
+    <path d="${line(pts)}" fill="none" stroke="var(--brand)" stroke-width="2.5"/>
+    ${pts.map(x => `<circle cx="${x[0]}" cy="${ys(x[1])}" r="4" fill="var(--brand)"><title>${x[1]}%</title></circle>`).join('')}
+    ${ss.map((s, i) => i % step ? '' : `<text x="${xs(i)}" y="${H - 10}" text-anchor="middle">${fmtDate(s.started)}</text>`).join('')}
+  </svg>`;
+}
+function viewData(id, tid = '') {
+  const p = program(id), l = learner(p.learnerId), ss = sessionsFor(id);
+  const rows = ss.slice().reverse().map(s => {
+    const n = s.trials.length, by = k => s.trials.filter(t => t.score === k).length, it = s.trials.filter(t => t.ioa);
+    return `<tr><td>${fmtDateTime(s.started)}</td><td class="num">${n}</td><td class="num">${pct(by('C'), n)}%</td><td class="num">${pct(by('P'), n)}%</td>
+      <td class="num">${pct(by('I') + by('NR'), n)}%</td><td class="num">${it.length ? pct(it.filter(t => t.ioa === t.score).length, it.length) + '%' : '–'}</td>
+      <td class="noprint"><button class="btn sm ghost danger" data-ds="${s.id}" aria-label="Delete session">✕</button></td></tr>`;
+  }).join('');
+  shell(p.name, '#/l/' + l.id, `
+    <div class="row noprint" style="margin-top:8px">
+      <select id="tsel" style="width:auto"><option value="">All training targets</option>${p.targets.map(t => `<option value="${t.id}" ${t.id === tid ? 'selected' : ''}>${esc(t.label)} (${t.status === 'active' ? 'in training' : t.status === 'mastered' ? 'mastered' : 'up next'})</option>`).join('')}</select>
+      <span class="spacer"></span><button class="btn" id="csv">Export CSV</button><button class="btn" id="print">Print / PDF</button></div>
+    <div class="card" style="margin-top:12px">
+      <div style="font-weight:700">${esc(l.code)} · ${esc(p.name)}</div>
+      <div class="muted" style="font-size:13px;margin-bottom:6px">${TYPES[p.type].label} · mastery ${p.mastery.pct}% independent across ${p.mastery.sessions} session${p.mastery.sessions > 1 ? 's' : ''}</div>
+      ${ss.length ? chartSVG(p, ss, tid) : '<p class="muted">No sessions yet.</p>'}
+      <div class="legend"><span><i style="background:var(--brand)"></i>Independent correct</span><span><i style="background:var(--warn)"></i>Correct with help</span><span><i style="background:var(--good)"></i>Mastery line</span></div>
+    </div>
+    <h2>Targets</h2><div class="card tablewrap"><table><thead><tr><th>Target</th><th>Status</th><th>Help level</th><th>Mastered</th></tr></thead><tbody>
+      ${p.targets.map(t => `<tr><td>${t.img && !t.img.startsWith('data:') ? t.img + ' ' : ''}${esc(t.label)}</td><td><span class="pill ${t.status}">${{queued:'up next',active:'in training',mastered:'mastered'}[t.status]}</span></td>
+      <td>${levelsFor(p)[t.level ?? startLevel(p)]}</td><td>${t.masteredAt ? fmtDate(t.masteredAt) : ''}</td></tr>`).join('')}</tbody></table></div>
+    <h2>Sessions</h2><div class="card tablewrap">${ss.length ? `<table><thead><tr><th>Date</th><th class="num">Trials</th><th class="num">Indep.</th><th class="num">Prompted</th><th class="num">Errors</th><th class="num">IOA</th><th class="noprint"></th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="muted">No sessions yet.</p>'}</div>`);
+  $('#tsel').onchange = e => viewData(id, e.target.value);
+  $('#csv').onclick = () => downloadCSV(ss, `${l.code}-${p.name}`);
+  $('#print').onclick = () => window.print();
+  $$('[data-ds]').forEach(b => b.onclick = () => confirmBox('Delete this session? Target statuses already changed by it stay as they are.', 'Delete', () => {
+    S.sessions = S.sessions.filter(s => s.id !== b.dataset.ds); save(); viewData(id, tid);
+  }, true));
+}
+function viewLearnerData(id) {
+  const l = learner(id), progs = S.programs.filter(p => p.learnerId === id);
+  const all = S.sessions.filter(s => s.learnerId === id);
+  shell(l.code + ': all data', '#/l/' + id, `
+    <div class="row noprint" style="margin-top:8px"><span class="muted">${all.length} sessions, ${all.reduce((a, s) => a + s.trials.length, 0)} trials</span><span class="spacer"></span>
+      <button class="btn" id="csv">Export CSV</button><button class="btn" id="print">Print / PDF</button></div>
+    ${progs.map(p => { const ss = sessionsFor(p.id), {c} = progSummary(p);
+      return `<div class="card" style="margin-top:12px;break-inside:avoid"><div class="row"><b>${esc(p.name)}</b><span class="spacer"></span>
+        <span class="pill active">${c.active} in training</span><span class="pill mastered">${c.mastered} mastered</span></div>
+        ${ss.length ? chartSVG(p, ss, '') : '<p class="muted">No sessions yet.</p>'}</div>`; }).join('')}`);
+  $('#csv').onclick = () => downloadCSV(all.sort((a, b) => a.started - b.started), l.code);
+  $('#print').onclick = () => window.print();
+}
+function downloadCSV(sessions, name) {
+  const q = v => { v = String(v ?? ''); return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
+  const lines = [['learner','program','program_type','session_id','session_start','trial','target','score','prompt_level','maintenance','ioa_observer2','timestamp'].join(',')];
+  sessions.forEach(s => { const p = program(s.programId), l = learner(s.learnerId);
+    s.trials.forEach((t, i) => lines.push([l?.code, p?.name, s.type, s.id, new Date(s.started).toISOString(), i + 1, t.label, t.score, t.level, t.maint ? 'yes' : 'no', t.ioa || '', new Date(t.ts).toISOString()].map(q).join(','))); });
+  download(lines.join('\n'), `${name.replace(/[^\w-]+/g, '_')}.csv`, 'text/csv');
+}
+async function download(text, filename, type) {
+  // Inside claude.ai the page must ask the viewer through the downloads capability; elsewhere a normal link works.
+  if (window.claude?.use) {
+    try {
+      const dl = await window.claude.use('downloads');
+      if (dl) { await dl.save({filename, data: text}); return toast('Saved ' + filename); }
+    } catch (e) { if (e && e.code === 'declined') return; toast('Could not save the file here.'); return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = filename;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+/* ---------- settings ---------- */
+function viewSettings() {
+  const voices = ('speechSynthesis' in window) ? speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)) : [];
+  const st = S.settings;
+  const bytes = (localStorage.getItem(STORE_KEY) || '').length;
+  shell('Settings', '#/', `
+    <div class="card" style="margin-top:8px">
+      <h3 style="margin-top:0">Voice and sound</h3>
+      <div class="two">
+        <label class="f"><span>Read instructions aloud</span><select id="sp"><option value="1">On</option><option value="0" ${st.speak ? '' : 'selected'}>Off</option></select></label>
+        <label class="f"><span>Chimes</span><select id="so"><option value="1">On</option><option value="0" ${st.sounds ? '' : 'selected'}>Off</option></select></label>
+        <label class="f"><span>Voice</span><select id="vo"><option value="">Device default</option>${voices.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === st.voiceURI ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select></label>
+        <label class="f"><span>Speaking speed</span><select id="ra">${[[0.7,'Slow'],[0.9,'Normal'],[1.1,'Fast']].map(([v, n]) => `<option value="${v}" ${st.rate == v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+        <label class="f"><span>Theme</span><select id="th"><option value="">Match device</option><option value="light" ${st.theme === 'light' ? 'selected' : ''}>Light</option><option value="dark" ${st.theme === 'dark' ? 'selected' : ''}>Dark</option></select></label>
+      </div><button class="btn sm" id="test">🔊 Test voice</button>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h3 style="margin-top:0">Backup</h3>
+      <p class="muted">Data is stored only in this browser (${(bytes / 1024).toFixed(0)} KB used). Export a backup regularly, and import it to move to another device.</p>
+      <div class="row"><button class="btn primary" id="exp">Export backup</button><button class="btn" id="imp">Import backup</button>
+        <span class="spacer"></span><button class="btn danger" id="wipe">Erase everything</button></div>
+      <input type="file" id="impf" accept="application/json,.json" hidden>
+    </div>
+    <p class="muted" style="font-size:13px">Trialwise stores learner codes, not names, and sends nothing over the internet. Pictures are Unicode emoji or photos you upload.</p>`);
+  const set = (k, v) => { st[k] = v; save(); };
+  $('#sp').onchange = e => set('speak', e.target.value === '1');
+  $('#so').onchange = e => set('sounds', e.target.value === '1');
+  $('#vo').onchange = e => set('voiceURI', e.target.value);
+  $('#ra').onchange = e => set('rate', +e.target.value);
+  $('#th').onchange = e => { set('theme', e.target.value); document.documentElement.dataset.theme = e.target.value; };
+  $('#test').onclick = () => speak('Touch the dog');
+  $('#exp').onclick = () => download(JSON.stringify(S), `trialwise-backup-${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
+  $('#imp').onclick = () => $('#impf').click();
+  $('#impf').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const d = normalize(JSON.parse(await f.text()));
+      if (!Array.isArray(d.learners) || !Array.isArray(d.programs)) throw 0;
+      confirmBox(`Replace everything on this device with the backup (${d.learners.length} learners, ${d.sessions.length} sessions)?`, 'Replace', () => { S = d; save(); toast('Backup imported.'); go('#/'); }, true);
+    } catch (err) { toast('That file is not a Trialwise backup.'); }
+  };
+  $('#wipe').onclick = () => confirmBox('Erase all learners, programs and data on this device? Export a backup first if you need it.', 'Erase', () => {
+    S = normalize({learners: [], programs: [], sessions: [], settings: st}); save(); go('#/');
+  }, true);
+}
+
+if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => { if ((location.hash || '').startsWith('#/settings')) viewSettings(); };
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude|anthropic|usercontent/.test(location.host)) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+route();
+</script>
+</body>
+</html>
